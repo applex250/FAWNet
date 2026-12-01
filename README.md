@@ -158,8 +158,7 @@ For edge and on-board remote sensing platforms where parameter footprint, MACs, 
 | DR3DF-Net (TGRS'25) | 9.07 | 10.67× | 427.0 | 53.97 | 18.5 | 1.37 | 29.23 |
 | MABDT (SP'25) | 12.57 | 14.79× | 495.7 | 148.16 | 6.8 | 1.46 | 29.95 |
 | FSNet (TPAMI'24) | 13.28 | 15.62× | 427.4 | 33.85 | 29.5 | 1.26 | 29.63 |
-| **FAWNet (Ours-Full, FP32)** | **9.28** | **10.92×** | **267.0** | **40.17** | **24.9** | **1.16** | **31.14 (#1)** |
-| **FAWNet (Ours-Full, BF16)** | **9.28** | **10.92×** | **267.0** | **29.40** | **34.0** | **0.59** | **31.14** *(MAE 0.0015 vs FP32)* |
+| **FAWNet (Ours-Full)** | **9.28** | **10.92×** | **267.0** | **40.17** | **24.9** | **1.16** | **31.14 (#1)** |
 
 ### 2. Multi-Resolution Scaling of Full FAWNet (RTX 5090, Batch Size = 1)
 

@@ -15,7 +15,7 @@
 <p align="center">
   <img src="assets/fig_tradeoff_hero.png" width="88%" alt="Accuracy-Efficiency Pareto Frontier"/>
   <br>
-  <em>Accuracy vs. measured FP32 latency (RTX 5090) across 14 deep dehazing methods; <b>FAWNet</b> lies on the Pareto front as the highest-accuracy model (<b>31.14 dB, #1</b>), while lightweight <b>FAWNet-S3</b> (<b>0.85 M, ~100 FPS, 30.13 dB, #2 overall</b>) pushes the lightweight frontier even further—surpassing all 14 baselines.</em>
+  <em>Accuracy vs. measured FP32 latency (RTX 5090) across 14 deep dehazing methods; <b>FAWNet</b> lies on the Pareto front as the highest-accuracy model (<b>31.14 dB, #1</b>), while lightweight <b>FAWNet-S3</b> (<b>0.85 M, 8.69 ms / 115 FPS, 30.13 dB, #2 overall</b>) pushes the lightweight frontier even further—surpassing all 14 baselines.</em>
 </p>
 
 </div>
@@ -27,7 +27,7 @@
 > **Open-Source Commitment (Upon Acceptance):**  
 > To ensure full reproducibility and practical usability for both high-accuracy restoration and real-time edge deployment, we will publicly release the following assets upon paper acceptance:
 > - [ ] **Full Model (`FAWNet`, 9.28 M):** Complete PyTorch training & evaluation code and pretrained checkpoints on all 7 remote sensing benchmarks.
-> - [ ] **Lightweight Edge Model (`FAWNet-S3`, 0.85 M, ~100 FPS):** Lightweight architecture, compression/deployment scripts, and pretrained weights across all 7 datasets.
+> - [ ] **Lightweight Edge Model (`FAWNet-S3`, 0.85 M, 115 FPS):** Lightweight architecture, compression/deployment scripts, and pretrained weights across all 7 datasets.
 > - [ ] **Downstream Task Suite:** Evaluation scripts and pretrained dehazing checkpoints for semantic segmentation (LoveDA), oriented object detection (DOTA-v1.0), and elevation estimation (RS3DBench) under combined degradations (heavy haze + blur + noise).
 
 ---
@@ -36,7 +36,7 @@
 
 - **Real-World Downstream Application Impact:** Restoring heavily degraded remote sensing imagery under **heavy haze + unseen Gaussian blur and noise**, `FAWNet` recovers **90.1% mIoU** on semantic segmentation (LoveDA), **97.0% mAP<sub>50:95</sub>** on oriented object detection (DOTA-v1.0), and **83.4% Spearman's $\rho$** on monocular elevation estimation (RS3DBench) with frozen off-the-shelf downstream models.
 - **#1 Restoration Quality Across All 7 Benchmarks (`FAWNet`, 9.28 M):** Ranks **1st on every single dataset** (synthetic thin/moderate/thick haze, RSID, semi-synthetic thin-cloud RICE1, and real-world thick-cloud RICE2 & CUHK-CR2), reaching **31.14 dB** 7-dataset average PSNR-Y across 3 random seeds.
-- **Real-Time Lightweight Edge Deployment (`FAWNet-S3`, 0.85 M / 24.5 GMACs):** Engineered with **10.9× fewer parameters** and **10.9× fewer MACs** than full FAWNet, running at **~100 FPS on an RTX 5090** ($512\times512$) while achieving **30.13 dB average PSNR-Y**—**ranking #2 overall and outperforming all 14 published baselines**, including much heavier Transformers and dual-domain models.
+- **Real-Time Lightweight Edge Deployment (`FAWNet-S3`, 0.853 M / 24.5 GMACs):** Engineered with **10.9× fewer parameters** and **10.9× fewer MACs** than full FAWNet, running at **8.69 ms (115 FPS) on an RTX 5090** ($512\times512$) while achieving **30.13 dB average PSNR-Y**—**ranking #2 overall and outperforming all 14 published baselines**, including much heavier Transformers and dual-domain models.
 - **Full Practical Efficiency Profiling:** Transparent wall-clock latency (FP32 & BF16), peak GPU memory, and multi-resolution scaling ($256^2 \to 1024^2$) measured under a unified protocol on an RTX 5090.
 
 ---
@@ -143,14 +143,14 @@ Each panel below displays the hazy input, 14 state-of-the-art competitors, **FAW
 
 ## Lightweight Edge Variant (`FAWNet-S3`) & Practical Efficiency
 
-For edge and on-board remote sensing platforms where parameter footprint, MACs, and real-time throughput are critical, **`FAWNet-S3`** compresses FAWNet down to **0.85 M parameters** and **24.5 GMACs** (**10.9× smaller** than full FAWNet), achieving **~100 FPS** at $512\times512$ on an NVIDIA RTX 5090 while maintaining **30.13 dB** 7-dataset average PSNR-Y (**#2 overall across all 16 evaluated models**).
+For edge and on-board remote sensing platforms where parameter footprint, MACs, and real-time throughput are critical, **`FAWNet-S3`** compresses FAWNet down to **0.853 M parameters** and **24.5 GMACs** (**10.9× smaller** than full FAWNet), achieving **8.69 ms (115 FPS)** at $512\times512$ on an NVIDIA RTX 5090 while maintaining **30.13 dB** 7-dataset average PSNR-Y (**#2 overall across all 16 evaluated models**).
 
 ### 1. Complexity, Measured Latency & Accuracy Trade-Off ($512 \times 512$, Batch Size = 1, RTX 5090)
 
 | Method | Params (M) | Relative Size (vs. S3) | MACs / FLOPs (G) | FP32 Latency (ms) | Throughput (FPS) | Peak Mem. (GB) | 7-Dataset Avg. PSNR-Y (dB) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | EMPF-Net (TGRS'23) | 0.43 | 0.51× | 12.6 | 6.94 | 144.1 | 0.39 | 28.69 |
-| **FAWNet-S3 (Ours-Lite)** | **0.85** | **1.0×** | **24.5** | **~10.0** | **~100** | — | **30.13 (#2)** |
+| **FAWNet-S3 (Ours-Lite)** | **0.85** | **1.0×** | **24.5** | **8.69** | **115** | — | **30.13 (#2)** |
 | DehazeFormer-s (TIP'23) | 1.28 | 1.51× | 52.0 | 15.28 | 65.5 | 0.72 | 29.61 |
 | DSCH-Net (TGRS'26) | 1.66 | 1.95× | 61.8 | 14.07 | 71.1 | 0.47 | 28.59 |
 | DEA-Net (TIP'24) | 7.79 | 9.16× | 128.9 | 13.46 | 74.3 | 0.43 | 29.91 |

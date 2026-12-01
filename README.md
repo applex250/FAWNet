@@ -12,6 +12,12 @@
 [![PyTorch](https://img.shields.io/badge/Framework-PyTorch-ee4c2c.svg)](#)
 [![Release](https://img.shields.io/badge/Code%20%26%20Weights-Full%20%2B%20Lite%20%2B%20Downstream%20Upon%20Acceptance-green.svg)](#news--release-roadmap)
 
+<p align="center">
+  <img src="assets/fig_tradeoff_hero.png" width="88%" alt="Accuracy-Efficiency Pareto Frontier"/>
+  <br>
+  <em>Accuracy vs. measured FP32 latency (RTX 5090) across 14 deep dehazing methods; <b>FAWNet</b> lies on the Pareto front as the highest-accuracy model (<b>31.14 dB, #1</b>), while lightweight <b>FAWNet-S3</b> (<b>0.85 M, ~100 FPS, 30.13 dB, #2 overall</b>) pushes the lightweight frontier even further—surpassing all 14 baselines.</em>
+</p>
+
 </div>
 
 ---
@@ -19,60 +25,125 @@
 ## News & Release Roadmap
 
 > **Open-Source Commitment (Upon Acceptance):**  
-> To ensure full reproducibility and practical usability for both high-accuracy restoration and edge deployment, we will publicly release the following assets upon paper acceptance:
+> To ensure full reproducibility and practical usability for both high-accuracy restoration and real-time edge deployment, we will publicly release the following assets upon paper acceptance:
 > - [ ] **Full Model (`FAWNet`, 9.28 M):** Complete PyTorch training & evaluation code and pretrained checkpoints on all 7 remote sensing benchmarks.
-> - [ ] **Lightweight Edge Model (`FAWNet-S3`, 0.85 M, ~100 FPS):** Lightweight architecture, compression/distillation code, deployment scripts, and pretrained weights across all 7 datasets.
-> - [ ] **Downstream Task Suite:** Training/evaluation scripts and pretrained dehazing checkpoints for semantic segmentation (LoveDA), oriented object detection (DOTA-v1.0), and elevation estimation (RS3DBench) under combined degradations (heavy haze + blur + noise).
+> - [ ] **Lightweight Edge Model (`FAWNet-S3`, 0.85 M, ~100 FPS):** Lightweight architecture, compression/deployment scripts, and pretrained weights across all 7 datasets.
+> - [ ] **Downstream Task Suite:** Evaluation scripts and pretrained dehazing checkpoints for semantic segmentation (LoveDA), oriented object detection (DOTA-v1.0), and elevation estimation (RS3DBench) under combined degradations (heavy haze + blur + noise).
 
 ---
 
 ## Highlights
 
-1. **State-of-the-Art Restoration (`FAWNet`, 9.28 M):** Ranks **#1 across all 7 remote sensing datasets** (synthetic haze of varying densities, semi-synthetic thin clouds, and real-world thick clouds; 31.14 dB 7-dataset average PSNR-Y), outperforming 14 representative dehazing methods on PSNR-Y, SSIM-Y, MSE, and LPIPS.
-2. **Real-Time Lightweight Edge Variant (`FAWNet-S3`, 0.85 M / 24.5 GMACs):** Specifically optimized for resource-constrained and edge-device deployment—**10.9× fewer parameters** and **10.9× fewer MACs** than full FAWNet, running at **~100 FPS on an RTX 5090** ($512\times512$). Remarkably, `FAWNet-S3` reaches **30.13 dB average PSNR-Y across the 7 datasets**, ranking **#2 overall (second only to full FAWNet)** and surpassing all 14 published baselines—including much heavier Transformer and dual-domain networks.
-3. **Transparent Practical Efficiency Profiling:** Full wall-clock latency (FP32 & BF16), peak GPU memory, Pareto-front analysis, and multi-resolution scaling ($256^2 \to 1024^2$) measured under a unified protocol on an RTX 5090.
-4. **Strong Downstream Task Transfer:** Recovers **90.1% mIoU** (LoveDA segmentation), **97.0% mAP<sub>50:95</sub>** (DOTA-v1.0 oriented detection), and **83.4% Spearman's $\rho$** (RS3DBench elevation estimation) under unseen combined blur and noise degradations.
+- **Real-World Downstream Application Impact:** Restoring heavily degraded remote sensing imagery under **heavy haze + unseen Gaussian blur and noise**, `FAWNet` recovers **90.1% mIoU** on semantic segmentation (LoveDA), **97.0% mAP<sub>50:95</sub>** on oriented object detection (DOTA-v1.0), and **83.4% Spearman's $\rho$** on monocular elevation estimation (RS3DBench) with frozen off-the-shelf downstream models.
+- **#1 Restoration Quality Across All 7 Benchmarks (`FAWNet`, 9.28 M):** Ranks **1st on every single dataset** (synthetic thin/moderate/thick haze, RSID, semi-synthetic thin-cloud RICE1, and real-world thick-cloud RICE2 & CUHK-CR2), reaching **31.14 dB** 7-dataset average PSNR-Y across 3 random seeds.
+- **Real-Time Lightweight Edge Deployment (`FAWNet-S3`, 0.85 M / 24.5 GMACs):** Engineered with **10.9× fewer parameters** and **10.9× fewer MACs** than full FAWNet, running at **~100 FPS on an RTX 5090** ($512\times512$) while achieving **30.13 dB average PSNR-Y**—**ranking #2 overall and outperforming all 14 published baselines**, including much heavier Transformers and dual-domain models.
+- **Full Practical Efficiency Profiling:** Transparent wall-clock latency (FP32 & BF16), peak GPU memory, and multi-resolution scaling ($256^2 \to 1024^2$) measured under a unified protocol on an RTX 5090.
 
 ---
 
-## Method Overview
+## Downstream Remote Sensing Applications (Under Combined Degradations)
 
-FAWNet adopts an **asymmetric three-scale wavelet encoder–decoder** paired with a **multi-granularity complementary supervision framework**:
+To demonstrate real-world utility beyond pixel fidelity metrics, we evaluate restored images using **frozen pretrained downstream models** under **heavy synthetic haze combined with unseen $7\times7$ Gaussian blur and additive white Gaussian noise ($\sigma = 7$)**. Note that none of the dehazing networks were trained on blur or noise.
 
-- **Two-Level Wavelet Design:** Every Wavelet Encoder Block (**WEB**) embeds an exact, invertible, parameter-free Haar DWT inside a residual unit with a dedicated low-frequency (`LL`) dehazing branch and a shared high-frequency projection; Wavelet Frequency Enhancement Blocks (**WFEB**) rebalance stage-level sub-bands via content-adaptive gating.
-- **Light Refinement Decoder & Physics-Inspired Head:** Adaptive Cross-Scale Decoder Refinement Blocks (**ACDRB**) with Boundary Attention (**BA**) preserve thin structures (roads, building boundaries), while the Multi-Scale Output Head (**MSH**) relaxes the global atmospheric-light assumption for spatially non-uniform haze.
-- **Complementary Multi-Granularity Supervision:** Combines Smooth $L_1$, full-spectrum 2-D Fourier $L_1$ loss (identified as the primary auxiliary contributor, reducing global brightness bias by 26.5%–59.5%), VGG-16 perceptual loss, Sobel edge loss, and deep/coarse supervision.
+| Input / Method | Semantic Segmentation (LoveDA, D2LS)<br>mIoU (%) / Gap Rec. | Oriented Object Detection (DOTA-v1.0, YOLOv8x-obb)<br>mAP<sub>50:95</sub> (%) / Gap Rec. | Elevation Estimation (RS3DBench, MoGe2-Aerial)<br>Spearman's $\rho$ / Gap Rec. |
+| :--- | :---: | :---: | :---: |
+| Degraded Input | 27.37 / — | 58.36 / — | 0.291 / — |
+| SFRDP-Net [TGRS'25] | 57.03 / 82.7% | 66.76 / 87.4% | 0.458 / 78.9% |
+| MABDT [SP'25] | 58.25 / 86.1% | 65.10 / 70.1% | 0.457 / 78.3% |
+| DR3DF-Net [TGRS'25] | 53.99 / 74.2% | 65.75 / 76.9% | 0.437 / 68.9% |
+| **FAWNet (Ours)** | **59.68 / 90.1%** | **67.68 / 97.0%** | **0.468 / 83.4%** |
+| *Clean Image (Upper Bound)* | *63.23 / —* | *67.97 / —* | *0.503 / —* |
 
 <p align="center">
-  <img src="assets/fig1_overall.png" width="95%" alt="Overall Architecture of FAWNet"/>
+  <img src="assets/fig_downstream.png" width="96%" alt="Downstream Remote Sensing Tasks Overview"/>
   <br>
-  <em>Overall architecture of FAWNet.</em>
+  <em>Overview across all three downstream tasks under heavy haze + unseen blur and noise: LoveDA segmentation (row 1), DOTA-v1.0 oriented detection (rows 2–3), and RS3DBench elevation estimation (row 4).</em>
 </p>
 
-<details>
-<summary><b>Click to view detailed module diagrams (WEB, WFEB, ACDRB+BA, MSH) & Fourier band analysis</b></summary>
+### 1. Semantic Segmentation on LoveDA (D2LS)
+FAWNet cleanly separates agricultural fields, water bodies, roads, and barren land under heavy haze and unseen noise/blur, recovering **90.1%** of the clean-image mIoU gap (+1.43% mIoU over MABDT, +2.65% over SFRDP-Net, +5.69% over DR3DF-Net).
+
 <p align="center">
-  <img src="assets/fig2_modules.png" width="90%" alt="Module Details"/>
+  <img src="assets/showcase_d2ls_heavy_clean_4_n5.png" width="96%" alt="LoveDA Semantic Segmentation Showcase"/>
   <br>
-  <em>Operator-level structures of WEB, WFEB, and ACDRB with Boundary Attention (BA).</em>
+  <em>Four-scene qualitative comparison on LoveDA semantic segmentation (white: background, red: building, yellow: road, blue: water, purple: barren, green: forest, orange: agriculture).</em>
 </p>
+
+### 2. Oriented Object Detection on DOTA-v1.0 (YOLOv8x-obb)
+Even under heavy haze and shadow interference around dense vehicles and storage tanks, FAWNet restores crisp object boundaries and natural contrast—recovering **97.0%** of the clean-image mAP<sub>50:95</sub> (`67.68%` vs. clean `67.97%`).
+
 <p align="center">
-  <img src="assets/fig3_head.png" width="85%" alt="Multi-Scale Output Head"/>
+  <img src="assets/showcase_det_heavy_clean_n5.png" width="96%" alt="DOTA-v1.0 Oriented Object Detection Showcase"/>
   <br>
-  <em>Multi-Scale Output Head (MSH).</em>
+  <em>Four-scene qualitative comparison on DOTA-v1.0 oriented object detection across dense parking lots, buses, warehouses, and storage tanks.</em>
 </p>
+
+### 3. Monocular Elevation / DEM Estimation on RS3DBench (MoGe2-Aerial)
+Under depth-independent fractal cloud/haze veils, FAWNet preserves terrain shading and ridgeline relief, achieving the highest Spearman rank correlation with DEM ground truth (**$\rho = 0.468$**, **83.4%** gap recovery).
+
 <p align="center">
-  <img src="assets/fig_fft_band.png" width="75%" alt="Band-Wise Fourier Analysis"/>
+  <img src="assets/showcase_depth_veil_4m_clean_n5.png" width="96%" alt="RS3DBench Elevation Estimation Showcase"/>
   <br>
-  <em>Band-wise spectral error reduction of the full-spectrum Fourier loss across haze densities.</em>
+  <em>Four-scene qualitative comparison on RS3DBench mountain orthoimagery elevation estimation.</em>
 </p>
-</details>
 
 ---
 
-## Lightweight Deployment Variant (`FAWNet-S3`) & Practical Efficiency
+## Dehazing Visual Comparisons Across All 7 Benchmarks
 
-To address practical deployment on edge and on-board platforms where memory-bound operations and model size matter, we developed **`FAWNet-S3`**—an aggressively streamlined variant of FAWNet requiring only **0.85 M parameters** and **24.5 GMACs** (1/10.9 of the full model), achieving **~100 FPS** real-time inference at $512\times512$ on an NVIDIA RTX 5090.
+Each panel below displays the hazy input, 14 state-of-the-art competitors, **FAWNet (Ours, framed in red)**, and the ground truth (top), together with the corresponding per-pixel RGB MAE error maps rendered with a jet colormap (bottom; deeper blue indicates smaller error).
+
+### Synthetic Haze Benchmarks (SateHaze1K & RSID)
+
+<p align="center">
+  <img src="assets/qual_haze1k_thin.png" width="96%" alt="SateHaze1K-thin"/>
+  <br>
+  <em><b>SateHaze1K-thin:</b> Sharp recovery of port docks, ships, and fine coastal structures with minimal error.</em>
+</p>
+
+<p align="center">
+  <img src="assets/qual_haze1k_moderate.png" width="96%" alt="SateHaze1K-moderate"/>
+  <br>
+  <em><b>SateHaze1K-moderate:</b> Clean removal of non-uniform moderate haze veil without color cast.</em>
+</p>
+
+<p align="center">
+  <img src="assets/qual_haze1k_thick.png" width="96%" alt="SateHaze1K-thick"/>
+  <br>
+  <em><b>SateHaze1K-thick:</b> Accurate global brightness restoration and edge preservation under dense haze.</em>
+</p>
+
+<p align="center">
+  <img src="assets/qual_rsid.png" width="96%" alt="RSID"/>
+  <br>
+  <em><b>RSID:</b> High-fidelity texture reconstruction in complex terrain scenes.</em>
+</p>
+
+### Semi-Synthetic Thin-Cloud & Real-World Cloud-Contaminated Benchmarks (RICE1, RICE2 & CUHK-CR2)
+
+<p align="center">
+  <img src="assets/qual_rice1.png" width="96%" alt="RICE1"/>
+  <br>
+  <em><b>RICE1 (Thin Cloud):</b> Near-zero residual error across roads and urban blocks (39.48 dB PSNR-Y).</em>
+</p>
+
+<p align="center">
+  <img src="assets/qual_rice2.png" width="96%" alt="RICE2"/>
+  <br>
+  <em><b>RICE2 (Real Landsat-8 Thick Cloud):</b> Faithful color and surface recovery under real cloud contamination.</em>
+</p>
+
+<p align="center">
+  <img src="assets/qual_cuhk_cr2.png" width="96%" alt="CUHK-CR2"/>
+  <br>
+  <em><b>CUHK-CR2 (Real 0.5-m Jilin-1 Thick Cloud):</b> Largest SSIM-Y and LPIPS margin over all competitors on high-resolution imagery.</em>
+</p>
+
+---
+
+## Lightweight Edge Variant (`FAWNet-S3`) & Practical Efficiency
+
+For edge and on-board remote sensing platforms where parameter footprint, MACs, and real-time throughput are critical, **`FAWNet-S3`** compresses FAWNet down to **0.85 M parameters** and **24.5 GMACs** (**10.9× smaller** than full FAWNet), achieving **~100 FPS** at $512\times512$ on an NVIDIA RTX 5090 while maintaining **30.13 dB** 7-dataset average PSNR-Y (**#2 overall across all 16 evaluated models**).
 
 ### 1. Complexity, Measured Latency & Accuracy Trade-Off ($512 \times 512$, Batch Size = 1, RTX 5090)
 
@@ -90,19 +161,7 @@ To address practical deployment on edge and on-board platforms where memory-boun
 | **FAWNet (Ours-Full, FP32)** | **9.28** | **10.92×** | **267.0** | **40.17** | **24.9** | **1.16** | **31.14 (#1)** |
 | **FAWNet (Ours-Full, BF16)** | **9.28** | **10.92×** | **267.0** | **29.40** | **34.0** | **0.59** | **31.14** *(MAE 0.0015 vs FP32)* |
 
-> **Key Takeaway:**
-> - **Full FAWNet** anchors the highest-accuracy point on the latency–accuracy Pareto front (faster than DR3DF-Net, SFRDP-Net, and MABDT, with BF16 reducing latency to 29.4 ms / 34.0 FPS and peak memory to 0.59 GB).
-> - **`FAWNet-S3`** bridges the gap to real-time edge deployment: with **0.85 M parameters / 24.5 GMACs** (**1.5× smaller** and **2.1× fewer MACs** than DehazeFormer-s; **10.9× smaller** and **~4× faster** than full FAWNet), it achieves **30.13 dB** average PSNR-Y across all 7 datasets—**surpassing every competing baseline in our benchmark**.
-
-<p align="center">
-  <img src="assets/fig12_tradeoff.png" width="58%" alt="Accuracy-Latency Pareto Front"/>
-  <br>
-  <em>Accuracy vs. measured FP32 latency (RTX 5090) across 14 deep dehazing methods; FAWNet lies on the Pareto front as the highest-accuracy model, while FAWNet-S3 (~10 ms, 30.13 dB) pushes the lightweight frontier even further.</em>
-</p>
-
 ### 2. Multi-Resolution Scaling of Full FAWNet (RTX 5090, Batch Size = 1)
-
-Because FAWNet is fully convolutional, it handles arbitrary input resolutions with near-linear activation memory scaling:
 
 | Input Resolution | FP32 Latency (ms) | BF16 Latency (ms) | FP32 Peak Activation Mem. (GB) |
 | :---: | :---: | :---: | :---: |
@@ -114,7 +173,7 @@ Because FAWNet is fully convolutional, it handles arbitrary input resolutions wi
 
 ## Main Quantitative Results (PSNR-Y (dB) / SSIM-Y)
 
-All paper baseline & full FAWNet results are averaged over **three random seeds** under unified evaluation splits. `FAWNet-S3` achieves strong second-tier performance directly behind full FAWNet—ranking **#2 overall on RICE1 & RICE2**, **#3 on SateHaze1K-moderate**, and **#2 in 7-dataset average PSNR-Y**.
+All paper baseline and full `FAWNet` results are averaged over **three random seeds** under unified evaluation splits. `FAWNet-S3` delivers strong second-tier performance right behind full `FAWNet`—ranking **#2 overall in 7-dataset average PSNR-Y (30.13 dB)** and **#2 on RICE1 & RICE2**.
 
 | Method | Params | SateHaze1K-thin | SateHaze1K-mod | SateHaze1K-thick | RSID | RICE1 | RICE2 | CUHK-CR2 | 7-Dataset Avg. |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -130,48 +189,31 @@ All paper baseline & full FAWNet results are averaged over **three random seeds*
 
 ---
 
-## Downstream Remote Sensing Tasks (Under Combined Degradations)
+## Method Summary
 
-To verify real-world utility beyond restoration metrics, we evaluate restored outputs using **frozen pretrained downstream models** under **heavy synthetic haze combined with unseen Gaussian blur and additive white Gaussian noise**:
+FAWNet pairs an **asymmetric three-scale wavelet encoder–decoder** with a **multi-granularity complementary supervision framework**:
 
-| Input / Method | Segmentation (LoveDA, D2LS)<br>mIoU (%) / Gap Rec. | Detection (DOTA-v1.0, YOLOv8x-obb)<br>mAP<sub>50:95</sub> (%) / Gap Rec. | Elevation (RS3DBench, MoGe2-Aerial)<br>Spearman's $\rho$ / Gap Rec. |
-| :--- | :---: | :---: | :---: |
-| Degraded Input | 27.37 / — | 58.36 / — | 0.291 / — |
-| SFRDP-Net | 57.03 / 82.7% | 66.76 / 87.4% | 0.458 / 78.9% |
-| MABDT | 58.25 / 86.1% | 65.10 / 70.1% | 0.457 / 78.3% |
-| DR3DF-Net | 53.99 / 74.2% | 65.75 / 76.9% | 0.437 / 68.9% |
-| **FAWNet (Ours)** | **59.68 / 90.1%** | **67.68 / 97.0%** | **0.468 / 83.4%** |
-| *Clean Image (Upper Bound)* | *63.23 / —* | *67.97 / —* | *0.503 / —* |
-
-<p align="center">
-  <img src="assets/fig_downstream.png" width="95%" alt="Downstream Remote Sensing Tasks"/>
-  <br>
-  <em>Qualitative downstream results under heavy haze + unseen blur and noise: LoveDA segmentation (row 1), DOTA-v1.0 oriented detection (rows 2–3), and RS3DBench elevation estimation (row 4).</em>
-</p>
-
----
-
-## Visual Comparisons
-
-<p align="center">
-  <img src="assets/qual_haze1k_moderate.png" width="95%" alt="SateHaze1K-moderate"/>
-  <br>
-  <em>Qualitative comparison & error maps on SateHaze1K-moderate.</em>
-</p>
-
-<p align="center">
-  <img src="assets/qual_cuhk_cr2.png" width="95%" alt="CUHK-CR2"/>
-  <br>
-  <em>Qualitative comparison & error maps on real-world thick-cloud CUHK-CR2.</em>
-</p>
+- **Two-Level Wavelet Design (WEB & WFEB):** Every Wavelet Encoder Block (**WEB**) embeds an exact, invertible, parameter-free Haar DWT inside a residual unit with a dedicated low-frequency (`LL`) dehazing branch and a shared high-frequency projection; Wavelet Frequency Enhancement Blocks (**WFEB**) rebalance stage-level sub-bands via content-adaptive gating.
+- **Boundary-Aware Decoder & Physics-Inspired Head (ACDRB + BA & MSH):** Preserves thin ground structures (roads, building boundaries) via dual-stream boundary attention and relaxes the global atmospheric-light assumption for spatially varying haze and thin clouds.
+- **Multi-Granularity Supervision:** Jointly optimizes Smooth $L_1$, full-spectrum 2-D Fourier $L_1$ alignment (which cuts global brightness bias by 26.5%–59.5%), VGG-16 perceptual similarity, Sobel edge structure, and intermediate deep/coarse supervision.
 
 <details>
-<summary><b>Click to view qualitative comparisons on the other 5 datasets (SateHaze1K-thin/thick, RSID, RICE1, RICE2)</b></summary>
-<p align="center"><img src="assets/qual_haze1k_thin.png" width="95%"/><br><em>SateHaze1K-thin</em></p>
-<p align="center"><img src="assets/qual_haze1k_thick.png" width="95%"/><br><em>SateHaze1K-thick</em></p>
-<p align="center"><img src="assets/qual_rsid.png" width="95%"/><br><em>RSID</em></p>
-<p align="center"><img src="assets/qual_rice1.png" width="95%"/><br><em>RICE1</em></p>
-<p align="center"><img src="assets/qual_rice2.png" width="95%"/><br><em>RICE2</em></p>
+<summary><b>Click to view operator-level module details (WEB, WFEB, ACDRB+BA, MSH) & Fourier band analysis</b></summary>
+<p align="center">
+  <img src="assets/fig2_modules.png" width="90%" alt="Module Details"/>
+  <br>
+  <em>Operator-level structures of WEB, WFEB, and ACDRB with Boundary Attention (BA).</em>
+</p>
+<p align="center">
+  <img src="assets/fig3_head.png" width="85%" alt="Multi-Scale Output Head"/>
+  <br>
+  <em>Multi-Scale Output Head (MSH).</em>
+</p>
+<p align="center">
+  <img src="assets/fig_fft_band.png" width="75%" alt="Band-Wise Fourier Analysis"/>
+  <br>
+  <em>Band-wise spectral error reduction of the full-spectrum Fourier loss across haze densities.</em>
+</p>
 </details>
 
 ---
@@ -192,4 +234,4 @@ If you find FAWNet or FAWNet-S3 useful in your research, please consider citing:
 
 ## Contact
 
-For questions regarding the paper, lightweight variant `FAWNet-S3`, or upcoming code/weight releases, please open an issue or contact `ningjin@cdut.edu.cn`.
+For questions regarding the paper, lightweight variant `FAWNet-S3`, downstream evaluations, or upcoming code/weight releases, please open an issue or contact `ningjin@cdut.edu.cn`.

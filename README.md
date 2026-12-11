@@ -18,6 +18,14 @@
   <em>Accuracy vs. measured FP32 latency (RTX 5090) across 14 deep dehazing methods; <b>FAWNet</b> lies on the Pareto front as the highest-accuracy model (<b>31.14 dB, #1</b>), while lightweight <b>FAWNet-S3</b> (<b>0.85 M, 8.69 ms / 115 FPS, 30.13 dB, #2 overall</b>) pushes the lightweight frontier even further—surpassing all 14 baselines.</em>
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/NEW-RK3588%20NPU%20Deployment-orange.svg" alt="RK3588 NPU"/>
+  <br>
+  <b>FAWNet-S3-NPU</b> — a dedicated student model engineered natively for the Rockchip RK3588 NPU.<br>
+  <em>On a single RK3588 (ELFboard ELF2), it dehazes at <b>26 FPS @ 256×256</b> (FP16) and <b>60 FPS</b> (INT8), and <b>17.7 FPS @ 512×512</b> when pipelining three parallel NPU instances (<b>2.5×</b> the throughput of a single instance). Accuracy is preserved to the last decimal: <b>30.09 dB PSNR-Y</b> on SateHaze1K-moderate, <i>identical</i> to the FP32 reference — whereas the original FAWNet-S3 is not RKNN-compatible at all.<br>
+  <b>Training code, weights and the full RKNN deployment toolkit will be open-sourced upon paper acceptance.</b></em>
+</p>
+
 </div>
 
 ---
@@ -28,6 +36,7 @@
 > To ensure full reproducibility and practical usability for both high-accuracy restoration and real-time edge deployment, we will publicly release the following assets upon paper acceptance:
 > - [ ] **Full Model (`FAWNet`, 9.28 M):** Complete PyTorch training & evaluation code and pretrained checkpoints on all 7 remote sensing benchmarks.
 > - [ ] **Lightweight Edge Model (`FAWNet-S3`, 0.85 M, 115 FPS):** Lightweight architecture, compression/deployment scripts, and pretrained weights across all 7 datasets.
+> - [ ] **RK3588 NPU Deployment Kit (`FAWNet-S3-NPU`):** NPU-native student architecture, RKNN conversion pipeline, INT8/FP16 quantization recipes, and board-level latency/accuracy benchmarks.
 > - [ ] **Downstream Task Suite:** Evaluation scripts and pretrained dehazing checkpoints for semantic segmentation (LoveDA), oriented object detection (DOTA-v1.0), and elevation estimation (RS3DBench) under combined degradations (heavy haze + blur + noise).
 
 ---

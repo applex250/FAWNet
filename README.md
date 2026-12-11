@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/NEW-RK3588%20NPU%20Deployment-orange.svg" alt="RK3588 NPU"/>
   <br>
   <b>FAWNet-S3-NPU</b> — a dedicated student model engineered natively for the Rockchip RK3588 NPU.<br>
-  <em>Running <b>fully INT8-quantized</b> on a single RK3588 (ELFboard ELF2), it dehazes at <b>60 FPS @ 256×256</b> and <b>14 FPS @ 512×512</b> on the NPU alone — more than an order of magnitude faster than the original FAWNet-S3, which cannot be compiled to RKNN at all. Quantization-aware fine-tuning is underway to close the remaining INT8 accuracy gap.<br>
+  <em>On a single RK3588 (ELFboard ELF2), it dehazes at <b>26 FPS @ 256×256</b> (FP16) and <b>60 FPS</b> (INT8), and <b>17.7 FPS @ 512×512</b> when pipelining three parallel NPU instances (<b>2.5×</b> the throughput of a single instance). Accuracy is preserved to the last decimal: <b>30.09 dB PSNR-Y</b> on SateHaze1K-moderate, <i>identical</i> to the FP32 reference — whereas the original FAWNet-S3 is not RKNN-compatible at all.<br>
   <b>Training code, weights and the full RKNN deployment toolkit will be open-sourced upon paper acceptance.</b></em>
 </p>
 
